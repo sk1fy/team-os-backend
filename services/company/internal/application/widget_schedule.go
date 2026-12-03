@@ -84,6 +84,14 @@ func (s *Service) WidgetSchedule(ctx context.Context, kind string, in WidgetSche
 		return nil, forbidden("Раздел «График» недоступен")
 	}
 	manage := in.CRMAdmin && (actor.Role == "owner" || actor.Role == "admin")
+	if manage && kind != "month" {
+		manage, err = q.LockWidgetScheduleManageGrant(ctx, db.LockWidgetScheduleManageGrantParams{
+			KeyID: in.SigningKeyID, CompanyID: in.CompanyID, InstallationID: in.InstallationID,
+		})
+		if err != nil && !isNoRows(err) {
+			return nil, err
+		}
+	}
 	var result any
 	switch kind {
 	case "bootstrap", "month":
@@ -91,15 +99,6 @@ func (s *Service) WidgetSchedule(ctx context.Context, kind string, in WidgetSche
 	default:
 		if !manage {
 			return nil, forbidden("Управление графиком недоступно")
-		}
-		if kind != "candidates" {
-			granted, err := q.LockWidgetScheduleManageGrant(ctx, db.LockWidgetScheduleManageGrantParams{KeyID: in.SigningKeyID, CompanyID: in.CompanyID, InstallationID: in.InstallationID})
-			if err != nil && !isNoRows(err) {
-				return nil, err
-			}
-			if !granted {
-				return nil, forbidden("Доступ установки к изменению графика отозван")
-			}
 		}
 		result, err = s.widgetScheduleManage(ctx, q, actor, kind, in)
 	}

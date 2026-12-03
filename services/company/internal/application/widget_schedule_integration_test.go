@@ -53,6 +53,13 @@ func TestWidgetScheduleSharedCalendarAndSetup(t *testing.T) {
 		return out
 	}
 	in.SigningKeyID = "schedule-fixture"
+	readOnly := request("bootstrap", in)
+	if readOnly["canManage"] != false || readOnly["canRead"] != true || readOnly["setup"] != nil {
+		t.Fatalf("bootstrap without installation management grant: %v", readOnly)
+	}
+	if _, err := svc.WidgetSchedule(ctx, "candidates", in); !isCompanyError(err, ErrorForbidden) {
+		t.Fatalf("candidate list without installation management grant: %v", err)
+	}
 	exec("INSERT INTO distribution_service_grants(key_id,company_id,installation_id,capability) VALUES ($1,$2,$3,'schedule-manage')", in.SigningKeyID, in.CompanyID, in.InstallationID)
 	boot := request("bootstrap", in)
 	if boot["canManage"] != true || boot["timezone"] != "Europe/Moscow" || boot["setup"].(map[string]any)["includedCount"] != float64(0) {
@@ -176,6 +183,10 @@ func TestWidgetScheduleSharedCalendarAndSetup(t *testing.T) {
 		t.Fatal(got)
 	}
 	exec("UPDATE distribution_bindings SET mapping_revision=2 WHERE id=$1", b.BindingID)
+	limited, err := svc.DistributionWidgetAccess(ctx, DistributionWidgetAccessInput{Scope: check.Scope, UserID: check.UserID})
+	if err != nil || limited.Allowed || limited.CanManage || limited.EmployeeID != uuid.Nil || limited.Reason != "mapping_pending" {
+		t.Fatalf("pending runtime access: %+v %v", limited, err)
+	}
 	if got := setup(); got["mappingSync"] != "pending" || got["mappedEmployeeCount"] != nil {
 		t.Fatal(got)
 	}
