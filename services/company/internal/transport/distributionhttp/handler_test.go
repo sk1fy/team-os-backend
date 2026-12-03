@@ -128,3 +128,45 @@ func TestDecisionCallbackRequiresDistinctGrantAndNeverFabricatesAllow(t *testing
 		t.Fatalf("replayed decision validation %d", w.Code)
 	}
 }
+
+func (s *testService) WidgetSchedule(_ context.Context, kind string, in application.WidgetScheduleInput) (json.RawMessage, error) {
+	s.calls++
+	return json.Marshal(map[string]string{"kind": kind, "keyId": in.SigningKeyID})
+}
+func (s *testService) DistributionWidgetSetup(context.Context, application.WidgetSetupInput) (json.RawMessage, error) {
+	s.calls++
+	return json.RawMessage(`{}`), nil
+}
+
+func TestProductWidgetCapabilities(t *testing.T) {
+	now := time.Now()
+	scope := corebridge.Scope{CompanyID: uuid.New(), InstallationID: uuid.New()}
+	body, _ := json.Marshal(map[string]any{"companyId": scope.CompanyID, "installationId": scope.InstallationID})
+	secret := strings.Repeat("a", 32)
+	store := &testStore{grant: true, nonces: map[uuid.UUID]bool{}}
+	svc := &testService{}
+	h := &Handler{Store: store, Keys: map[string]string{"core": secret}, Service: svc, Now: func() time.Time { return now }}
+	for _, tc := range []struct{ path, grant string }{
+		{"schedule/bootstrap", "schedule-read"}, {"schedule/month", "schedule-read"},
+		{"schedule/candidates", "schedule-manage"}, {"schedule/members", "schedule-manage"},
+		{"schedule/templates", "schedule-manage"}, {"schedule/exceptions", "schedule-manage"},
+		{"distribution/widget-setup", "widget-setup"},
+	} {
+		call := func(grant string) *httptest.ResponseRecorder {
+			t.Helper()
+			store.capability = grant
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "https://company.example/internal/v1/"+tc.path, bytes.NewReader(body))
+			corebridge.Sign(r, "core", secret, scope, body, now)
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			return w
+		}
+		if got := call("widget-runtime"); got.Code != 403 {
+			t.Fatal(tc.path, got.Code)
+		}
+		got := call(tc.grant)
+		if got.Code != 200 || got.Header().Get("Cache-Control") != "no-store" {
+			t.Fatal(tc, got.Code, got.Body)
+		}
+	}
+}

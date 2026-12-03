@@ -602,7 +602,6 @@ const promoteAmoWidgetAdmin = `-- name: PromoteAmoWidgetAdmin :one
 UPDATE users
 SET role = CASE WHEN role = 'owner' THEN 'owner' ELSE 'admin' END,
     status = 'active',
-    show_in_schedule = false,
     updated_at = $1
 WHERE company_id = $2
   AND id = $3

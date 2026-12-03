@@ -275,6 +275,7 @@ type Querier interface {
 	LockTaskControlAccount(ctx context.Context, accountID string) error
 	LockTaskControlReferenceRefresh(ctx context.Context, id uuid.UUID) (TaskControlReferenceRefresh, error)
 	LockTaskControlV2ReferenceRevision(ctx context.Context, companyID uuid.UUID) (LockTaskControlV2ReferenceRevisionRow, error)
+	LockWidgetScheduleManageGrant(ctx context.Context, arg LockWidgetScheduleManageGrantParams) (bool, error)
 	MarkAmoUserExternallyDeleted(ctx context.Context, arg MarkAmoUserExternallyDeletedParams) (User, error)
 	MoveDepartment(ctx context.Context, arg MoveDepartmentParams) (Department, error)
 	NextDistributionMappingRevision(ctx context.Context, arg NextDistributionMappingRevisionParams) (int64, error)
@@ -382,6 +383,11 @@ type Querier interface {
 	UpsertShiftException(ctx context.Context, arg UpsertShiftExceptionParams) (ShiftException, error)
 	WakeDistributionQueueUI(ctx context.Context, arg WakeDistributionQueueUIParams) error
 	WakeDistributionResultInbox(ctx context.Context, operationID string) error
+	WidgetScheduleActor(ctx context.Context, arg WidgetScheduleActorParams) (WidgetScheduleActorRow, error)
+	WidgetScheduleCandidates(ctx context.Context, arg WidgetScheduleCandidatesParams) ([]WidgetScheduleCandidatesRow, error)
+	WidgetScheduleStaff(ctx context.Context, companyID uuid.UUID) ([]WidgetScheduleStaffRow, error)
+	WidgetSetupGroupCount(ctx context.Context, arg WidgetSetupGroupCountParams) (int64, error)
+	WidgetSetupMappedCount(ctx context.Context, arg WidgetSetupMappedCountParams) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)
