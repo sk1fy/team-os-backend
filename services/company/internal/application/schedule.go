@@ -142,7 +142,17 @@ func (s *Service) SaveShiftExceptions(ctx context.Context, actor Actor, inputs [
 		return nil, internal("Не удалось начать сохранение графика", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	queries := db.New(tx)
+	result, err := saveShiftExceptions(ctx, db.New(tx), actor, inputs)
+	if err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return nil, internal("Не удалось сохранить изменения графика", err)
+	}
+	return result, nil
+}
+
+func saveShiftExceptions(ctx context.Context, queries *db.Queries, actor Actor, inputs []SaveShiftExceptionInput) ([]ShiftException, error) {
 	result := make([]ShiftException, 0, len(inputs))
 	for _, input := range inputs {
 		date, parseErr := time.Parse(time.DateOnly, input.Date)
@@ -172,9 +182,6 @@ func (s *Service) SaveShiftExceptions(ctx context.Context, actor Actor, inputs [
 			return nil, internal("Не удалось сохранить изменение графика", queryErr)
 		}
 		result = append(result, exceptionFromDB(row))
-	}
-	if err = tx.Commit(ctx); err != nil {
-		return nil, internal("Не удалось сохранить изменения графика", err)
 	}
 	return result, nil
 }

@@ -49,7 +49,6 @@ RETURNING *;
 UPDATE users
 SET role = CASE WHEN role = 'owner' THEN 'owner' ELSE 'admin' END,
     status = 'active',
-    show_in_schedule = false,
     updated_at = sqlc.arg('updated_at')
 WHERE company_id = sqlc.arg('company_id')
   AND id = sqlc.arg('user_id')

@@ -48,3 +48,35 @@ JWT/CORS/nonce/signature middleware, shared rules/read/write, одна revision 
 повтора с новым synthetic JWT, отрицательные проверки browser companyId и текущей
 роли. Работают настоящие сервисные handlers и отдельные PostgreSQL; JWT signed
 fixture secret и amoCRM fixture не являются установкой ZIP в amoCRM.
+
+## График и диагностика готовности
+
+Сервис company принимает подписанные POST на внутреннем HTTP-порту.
+Для календаря Core обращается к `/internal/v1/schedule/{bootstrap,month,candidates,members,templates,exceptions}`,
+для диагностики — к `/internal/v1/distribution/widget-setup`. Применяется подпись
+моста Core с идентификаторами компании и установки, временной меткой и одноразовым nonce.
+Диагностика проверяет активную привязку распределения; календарю достаточно
+связи аккаунта с компанией и действующей внешней идентичности сотрудника.
+
+После миграции company 046 оператор выдаёт разрешения конкретному ключу, компании
+и установке. Для установки графика `schedule-read` открывает bootstrap и месяц,
+`schedule-manage` — выбор сотрудников и запись. Для установки распределения
+`widget-setup` открывает диагностику. При каждом вызове дополнительно проверяются
+права самого пользователя.
+
+Для выдачи подставьте в переменные psql идентификатор настроенного ключа, UUID
+проверенной компании и установки и одно из перечисленных разрешений:
+
+```sql
+INSERT INTO distribution_service_grants (key_id, company_id, installation_id, capability, active)
+VALUES (:'key_id', :'company_id'::uuid, :'installation_id'::uuid, :'capability', true)
+ON CONFLICT (key_id, company_id, installation_id, capability) DO UPDATE SET active = true;
+```
+
+Чтобы отозвать то же разрешение:
+
+```sql
+UPDATE distribution_service_grants SET active = false
+WHERE key_id = :'key_id' AND company_id = :'company_id'::uuid
+  AND installation_id = :'installation_id'::uuid AND capability = :'capability';
+```

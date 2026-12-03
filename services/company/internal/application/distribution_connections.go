@@ -19,6 +19,7 @@ type DistributionCore interface {
 	Confirm(context.Context, corebridge.Confirmation) (corebridge.Binding, error)
 	GetBinding(context.Context, corebridge.Scope) (corebridge.Binding, error)
 	References(context.Context, corebridge.Scope) (corebridge.References, error)
+	SetupReferences(context.Context, corebridge.Scope) (corebridge.SetupReferences, error)
 	Mappings(context.Context, corebridge.Scope, int64, []corebridge.Mapping) error
 	Permission(context.Context, corebridge.Scope, corebridge.PermissionInput) (corebridge.Permission, error)
 }
@@ -536,8 +537,11 @@ func (s *Service) DistributionWidgetAccess(ctx context.Context, in DistributionW
 		}
 		return deny, internal("Не удалось проверить связь", e)
 	}
-	if b.State != "active" || b.MappingRevision != b.MappingAckRevision || bindingScope(b) != in.Scope {
+	if b.State != "active" || bindingScope(b) != in.Scope {
 		return deny, nil
+	}
+	if b.MappingRevision != b.MappingAckRevision {
+		return DistributionWidgetAccess{Reason: "mapping_pending"}, nil
 	}
 	m, e := db.New(s.pool).GetDistributionMappingByCRM(ctx, db.GetDistributionMappingByCRMParams{CompanyID: in.CompanyID, BindingID: in.BindingID, CrmUserID: in.UserID})
 	if e != nil {

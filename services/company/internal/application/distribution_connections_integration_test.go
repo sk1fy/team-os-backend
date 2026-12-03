@@ -47,6 +47,24 @@ func (f *fakeDistributionCore) Confirm(_ context.Context, in corebridge.Confirma
 func (f *fakeDistributionCore) References(context.Context, corebridge.Scope) (corebridge.References, error) {
 	return f.refs, nil
 }
+func (f *fakeDistributionCore) SetupReferences(context.Context, corebridge.Scope) (corebridge.SetupReferences, error) {
+	if f.refs.State != "fresh" {
+		return corebridge.SetupReferences{}, errors.New("unavailable")
+	}
+	result := corebridge.SetupReferences{}
+	if f.refs.Timezone != "" {
+		result.Timezone = &f.refs.Timezone
+	}
+	if f.refs.Users != nil {
+		result.ActiveUserIDs = []string{}
+		for _, u := range f.refs.Users {
+			if u.IsActive {
+				result.ActiveUserIDs = append(result.ActiveUserIDs, u.ID)
+			}
+		}
+	}
+	return result, nil
+}
 func (f *fakeDistributionCore) Mappings(_ context.Context, _ corebridge.Scope, rev int64, m []corebridge.Mapping) error {
 	if f.failMaps {
 		return errors.New("outage")

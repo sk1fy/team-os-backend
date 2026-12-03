@@ -1,4 +1,4 @@
-FROM golang:1.26.10 AS build
+FROM golang:1.26.11 AS build
 WORKDIR /src
 COPY . .
 RUN cd services/notifications && GOWORK=off go build -o /out/notifications ./cmd/notifications

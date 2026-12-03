@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/sk1fy/team-os-backend/services/company/internal/application"
 	"github.com/sk1fy/team-os-backend/services/company/internal/corebridge"
 	"github.com/sk1fy/team-os-backend/services/company/internal/storage/db"
@@ -47,6 +48,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	capability := ""
 	switch r.URL.Path {
+	case "/internal/v1/schedule/bootstrap", "/internal/v1/schedule/month":
+		capability = "schedule-read"
+	case "/internal/v1/schedule/candidates", "/internal/v1/schedule/members", "/internal/v1/schedule/templates", "/internal/v1/schedule/exceptions":
+		capability = "schedule-manage"
+	case "/internal/v1/distribution/widget-setup":
+		capability = "widget-setup"
 	case "/internal/v1/distribution/widget-runtime":
 		capability = "widget-runtime"
 	case "/internal/v1/distribution/widget-access":
@@ -107,7 +114,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	granted, e := h.Store.GetDistributionServiceGrant(r.Context(), db.GetDistributionServiceGrantParams{KeyID: kid, CompanyID: company, InstallationID: installation, Capability: capability})
-	if e != nil || !granted {
+	if e != nil && !errors.Is(e, pgx.ErrNoRows) {
+		fail(503)
+		return
+	}
+	if !granted {
 		fail(403)
 		return
 	}
@@ -123,6 +134,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	d := json.NewDecoder(bytes.NewReader(body))
 	d.DisallowUnknownFields()
+	if capability == "schedule-read" || capability == "schedule-manage" || capability == "widget-setup" {
+		h.productWidget(w, r, d, company, installation, capability)
+		return
+	}
 	if capability == "widget-runtime" {
 		h.widgetRuntime(w, r, d, company, installation)
 		return
