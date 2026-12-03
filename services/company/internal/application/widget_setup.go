@@ -3,6 +3,8 @@ package application
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net/http"
 	"time"
 
 	"github.com/google/uuid"
@@ -153,22 +155,41 @@ func (s *Service) widgetGroupSetup(ctx context.Context, q *db.Queries, b db.Dist
 		out["configuredCount"], out["availableNowCount"], out["issues"] = 0, 0, issues
 		return out, nil
 	}
-	var refs *corebridge.References
-	timezone := b.AccountTimezone.String
+	// The public call allows nine seconds for TeamOS. Bound this optional
+	// round trip separately so the verified local counts survive a slow source.
+	var sources corebridge.SetupReferences
 	if s.distributionCore != nil {
-		r, err := s.distributionCore.References(ctx, bindingScope(b))
-		if err == nil && validateDistributionReferences(r, now) == nil && r.FreshUntil.After(now) && !r.FetchedAt.After(now.Add(time.Minute)) {
-			refs = &r
-			if validAccountTimezone(r.Timezone) && !r.TimezoneFetchedAt.IsZero() && !r.TimezoneFetchedAt.After(now.Add(time.Minute)) {
-				timezone = r.Timezone
+		sourceCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		var err error
+		sources, err = s.distributionCore.SetupReferences(sourceCtx, bindingScope(b))
+		cancel()
+		if err != nil {
+			var remote *corebridge.Error
+			if errors.As(err, &remote) && (remote.Status == http.StatusUnauthorized || remote.Status == http.StatusForbidden || remote.Status == http.StatusConflict || remote.Status == http.StatusNotFound) {
+				return nil, coreError(err)
 			}
+			sources = corebridge.SetupReferences{}
 		}
 	}
-	if refs == nil {
-		out["issues"] = []setupIssue{{Code: "crm_users_unavailable"}}
+	if sources.ActiveUserIDs == nil {
+		issues = append(issues, setupIssue{Code: "crm_users_unavailable"})
+	}
+	if sources.Timezone == nil || !validAccountTimezone(*sources.Timezone) {
+		issues = append(issues, setupIssue{Code: "timezone_required"})
+	}
+	if len(issues) > 0 {
+		out["issues"] = issues
 		return out, nil
 	}
-	rows, _, err := s.distributionAvailability(ctx, q, b, g, timezone, now, refs)
+	activeUsers := make(map[string]bool, len(sources.ActiveUserIDs))
+	for _, id := range sources.ActiveUserIDs {
+		if !validCRMID(id) || activeUsers[id] {
+			out["issues"] = []setupIssue{{Code: "crm_users_unavailable"}}
+			return out, nil
+		}
+		activeUsers[id] = true
+	}
+	rows, _, err := s.distributionAvailabilityForUsers(ctx, q, b, g, *sources.Timezone, now, activeUsers)
 	if err != nil {
 		return nil, err
 	}

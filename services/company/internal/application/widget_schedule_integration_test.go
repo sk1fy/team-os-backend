@@ -13,6 +13,13 @@ import (
 	"github.com/sk1fy/team-os-backend/services/company/internal/corebridge"
 )
 
+type delayedSetupDirectory struct{ DistributionCore }
+
+func (delayedSetupDirectory) SetupReferences(ctx context.Context, _ corebridge.Scope) (corebridge.SetupReferences, error) {
+	<-ctx.Done()
+	return corebridge.SetupReferences{}, ctx.Err()
+}
+
 func TestWidgetScheduleSharedCalendarAndSetup(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
@@ -178,14 +185,45 @@ func TestWidgetScheduleSharedCalendarAndSetup(t *testing.T) {
 	if got["mappedEmployeeCount"] != float64(1) || group["configuredCount"] != float64(1) || group["availableNowCount"] != float64(0) {
 		t.Fatal(got)
 	}
-	core.refs.State = "error"
-	if got := setup()["group"].(map[string]any); got["availableNowCount"] != nil || len(got["issues"].([]any)) == 0 {
-		t.Fatal(got)
+	checkPartial := func(wantCodes ...string) {
+		t.Helper()
+		got := setup()
+		group := got["group"].(map[string]any)
+		if got["mappedEmployeeCount"] != float64(1) || group["memberCount"] != float64(1) || group["availableNowCount"] != nil || group["configuredCount"] != nil {
+			t.Fatal(got)
+		}
+		reasons := group["issues"].([]any)
+		if len(reasons) != len(wantCodes) {
+			t.Fatal(reasons)
+		}
+		for i, code := range wantCodes {
+			if reasons[i].(map[string]any)["code"] != code {
+				t.Fatal(reasons)
+			}
+		}
 	}
+	core.refs.Timezone = ""
+	checkPartial("timezone_required")
+	core.refs.Timezone = "UTC"
+	core.refs.Users = nil
+	checkPartial("crm_users_unavailable")
+	core.refs.State = "error"
+	checkPartial("crm_users_unavailable", "timezone_required")
+	svc.distributionCore = delayedSetupDirectory{core}
+	lookupStarted := time.Now()
+	checkPartial("crm_users_unavailable", "timezone_required")
+	if elapsed := time.Since(lookupStarted); elapsed >= 9*time.Second {
+		t.Fatalf("setup exceeded outer HTTP budget: %v", elapsed)
+	}
+	svc.distributionCore = core
 	exec("UPDATE distribution_bindings SET mapping_revision=2 WHERE id=$1", b.BindingID)
 	limited, err := svc.DistributionWidgetAccess(ctx, DistributionWidgetAccessInput{Scope: check.Scope, UserID: check.UserID})
 	if err != nil || limited.Allowed || limited.CanManage || limited.EmployeeID != uuid.Nil || limited.Reason != "mapping_pending" {
 		t.Fatalf("pending runtime access: %+v %v", limited, err)
+	}
+	runtime := DistributionWidgetRuntimeInput{Scope: check.Scope, PrincipalExpiresAt: check.PrincipalExpiresAt, UserID: check.UserID, Kind: "groups"}
+	if _, err := svc.DistributionWidgetRuntime(ctx, runtime); !isCompanyError(err, ErrorForbidden) {
+		t.Fatalf("runtime groups while mappings pending: %v", err)
 	}
 	if got := setup(); got["mappingSync"] != "pending" || got["mappedEmployeeCount"] != nil {
 		t.Fatal(got)

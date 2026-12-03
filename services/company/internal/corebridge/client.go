@@ -175,6 +175,19 @@ func (c *Client) References(ctx context.Context, s Scope) (References, error) {
 	return o, e
 }
 
+// SetupReferences contains only the two independent sources needed by group diagnostics.
+type SetupReferences struct {
+	ActiveUserIDs []string `json:"activeUserIds"`
+	Timezone      *string  `json:"timezone"`
+}
+
+func (c *Client) SetupReferences(ctx context.Context, s Scope) (SetupReferences, error) {
+	var out SetupReferences
+	path := "/internal/v1/distribution/bindings/" + s.BindingID.String() + "/setup-references?bindingRevision=" + strconv.FormatInt(s.BindingRevision, 10)
+	err := c.call(ctx, "GET", path, s, nil, &out)
+	return out, err
+}
+
 func (c *Client) Mappings(ctx context.Context, s Scope, revision int64, m []Mapping) error {
 	var ack struct {
 		State           string `json:"state"`

@@ -35,6 +35,17 @@ type DistributionAvailability struct {
 }
 
 func (s *Service) distributionAvailability(ctx context.Context, q *db.Queries, b db.DistributionBinding, g db.DistributionGroup, timezone string, now time.Time, refs *corebridge.References) ([]DistributionAvailability, []byte, error) {
+	var activeUsers map[string]bool
+	if refs != nil && refs.FreshUntil.After(now) {
+		activeUsers = make(map[string]bool, len(refs.Users))
+		for _, u := range refs.Users {
+			activeUsers[u.ID] = u.IsActive
+		}
+	}
+	return s.distributionAvailabilityForUsers(ctx, q, b, g, timezone, now, activeUsers)
+}
+
+func (s *Service) distributionAvailabilityForUsers(ctx context.Context, q *db.Queries, b db.DistributionBinding, g db.DistributionGroup, timezone string, now time.Time, activeUsers map[string]bool) ([]DistributionAvailability, []byte, error) {
 	rows, e := q.DistributionMemberInputs(ctx, db.DistributionMemberInputsParams{CompanyID: b.CompanyID, BindingID: b.ID, Column3: g.MemberIds})
 	if e != nil {
 		return nil, nil, e
@@ -79,9 +90,9 @@ func (s *Service) distributionAvailability(ctx context.Context, q *db.Queries, b
 				a.Reason = "member_disabled"
 			case !r.CrmUserID.Valid || r.MappingState.String != "verified":
 				a.Reason = "mapping_unavailable"
-			case refs == nil || !refs.FreshUntil.After(now):
+			case activeUsers == nil:
 				a.Reason = "crm_users_unavailable"
-			case !crmUserActive(refs, r.CrmUserID.String):
+			case !activeUsers[r.CrmUserID.String]:
 				a.Reason = "crm_user_inactive"
 			case b.MappingRevision != b.MappingAckRevision:
 				a.Reason = "mapping_pending"
@@ -317,14 +328,6 @@ func (s *Service) readDistributionReferences(ctx context.Context, scope corebrid
 		return r, e
 	}
 	return r, nil
-}
-func crmUserActive(refs *corebridge.References, id string) bool {
-	for _, u := range refs.Users {
-		if u.ID == id {
-			return u.IsActive
-		}
-	}
-	return false
 }
 
 // ruleStageMatches scopes a rule to its pipeline. A creation-mode rule accepts a
