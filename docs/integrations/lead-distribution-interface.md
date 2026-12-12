@@ -41,7 +41,7 @@ UI fixtures находятся в отдельном локальном тест
 ```sh
 PATH="$HOME/go/bin:$PATH" make gen
 make test
-make check-contract FRONTEND_DIR=/Users/nikpeskov/Projects/team-os-rs07
+make check-contract FRONTEND_DIR=../team-os
 ```
 
 В `services/company` (Docker/Colima запущен):
@@ -64,4 +64,4 @@ GOWORK=off golangci-lint run --config ../../.golangci.yaml ./...
 2. **Тот же стенд с настоящим тестовым аккаунтом amoCRM.** Создать интеграцию для тестового tenant, указать HTTPS redirect/webhook URL, провести OAuth, настроить scoped capability/grants, связать TeamOS компанию и подтвердить mapping. Нужны тестовые сотрудники/CRM пользователи, одна воронка с этапами входа/выхода и искусственные сделки. Секреты хранить в secret store/env, не в чате. Проверить вход→очередь→подтверждённую смену ответственного, keep current, вне смены→утро, права разных ролей, CRM-deactivation, ручную смену ответственного, OAuth refresh/reauth, повтор вебхука, network recovery. После этого отдельно закрыть отложенную живую проверку РС-03.1.2.
 3. **Локальные сервисы + тестовый amoCRM через HTTPS tunnel.** Меньше подготовки сервера, но callback/webhook адрес зависит от tunnel, ноутбук должен оставаться доступным. Использовать только тестовый tenant и отдельные redirect/grants. Для стабильной совместной приёмки предпочтителен второй вариант.
 
-Текущая работа не деплоит тестовый/рабочий сервер, не использует реальные аккаунты и не подтверждает OAuth/вебхуки/назначение живой CRM. Runtime-инварианты Core описаны в [контракте API](../../../amocrm-pro/api/distribution-openapi.yaml); порядок пилота и ограничения — в [действующей инструкции](../../../amocrm-pro/docs/runbooks/lead-distribution-pilot.md).
+Текущая работа не деплоит тестовый/рабочий сервер, не использует реальные аккаунты и не подтверждает OAuth/вебхуки/назначение живой CRM. Runtime-инварианты Core описаны в [контракте API](https://github.com/sk1fy/amocrm-pro/blob/main/api/distribution-openapi.yaml); порядок пилота и ограничения — в [действующей инструкции](https://github.com/sk1fy/amocrm-pro/blob/main/docs/runbooks/lead-distribution-pilot.md).

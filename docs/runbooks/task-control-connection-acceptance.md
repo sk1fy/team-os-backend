@@ -5,7 +5,7 @@
 
 ## Проверить backend без соседних репозиториев
 
-Выполните команду из корня backend на машине с Go 1.26.10 и Docker.
+Выполните команду из корня backend на машине с Go 1.26.12 и Docker.
 
 ```sh
 python3 scripts/task-control-r09-acceptance.py connection-backend \

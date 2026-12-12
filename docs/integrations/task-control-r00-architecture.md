@@ -1,7 +1,7 @@
 # R00: общие справочники и динамические правила Контроля задач
 
 2026-10-16 · статус: на review · [R00](https://app.clickup.com/t/869fj7r39).
-Основание: [ADR-0038, редакция 4](../../../amocrm-pro/docs/adr/0038-task-control-hybrid-integration.md).
+Основание: [ADR-0038, редакция 4](https://github.com/sk1fy/amocrm-pro/blob/main/docs/adr/0038-task-control-hybrid-integration.md).
 Нормативный проект для последующих реализаций, без изменения работающего MVP.
 Существующие OpenAPI v1 остаются описанием текущих wire-форм. Новые пути/DTO ниже
 должны попасть в OpenAPI и генерацию вместе с реализацией R03/R11. Reference API и
