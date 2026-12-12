@@ -68,7 +68,7 @@ docs/adr/          # architecture decision records
 ```
 
 Go-модули используют префикс `github.com/sk1fy/team-os-backend/...`. Workspace `go.work` связывает их
-вместе (Go 1.26+, toolchain 1.26.11).
+вместе (Go 1.26+, toolchain 1.26.12).
 
 ## Частые команды (через Makefile)
 

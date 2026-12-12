@@ -2,7 +2,7 @@ module github.com/sk1fy/team-os-backend/services/kb
 
 go 1.26.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/golang-jwt/jwt/v5 v5.2.2
