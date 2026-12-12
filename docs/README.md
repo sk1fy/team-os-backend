@@ -8,7 +8,7 @@
 
 ## Контроль задач
 
-- [ADR КТ-01.01](../../amocrm-pro/docs/adr/0038-task-control-hybrid-integration.md) —
+- [ADR КТ-01.01](https://github.com/sk1fy/amocrm-pro/blob/main/docs/adr/0038-task-control-hybrid-integration.md) —
   каноническое решение в соседнем репозитории Core: company владеет правилами,
   ревизиями и аудитом; Core проверяет установку и принимает телеметрию; tasks TeamOS остаётся отдельно.
   Последующие контракты и реализация перечислены ниже.

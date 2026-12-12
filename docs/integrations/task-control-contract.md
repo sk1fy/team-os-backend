@@ -13,7 +13,7 @@
 > уточнены актуальным OpenAPI; references обслуживает R03 Core provider.
 
 
-Дата: 2026-10-15. Основание: согласованный [ADR-0038](../../../amocrm-pro/docs/adr/0038-task-control-hybrid-integration.md).
+Дата: 2026-10-15. Основание: согласованный [ADR-0038](https://github.com/sk1fy/amocrm-pro/blob/main/docs/adr/0038-task-control-hybrid-integration.md).
 Задача: [КТ-01.02](https://app.clickup.com/t/869fhtvv7).
 
 > Дополнение 2026-10-16: [R00 — справочники и динамические правила v2](task-control-r00-architecture.md)
