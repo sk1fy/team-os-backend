@@ -1,5 +1,11 @@
 # Документация TeamOS backend
 
+## Интеграции и эксплуатация
+
+- [Контроль активности](integrations/activity-control.md).
+- [Приёмка доступа](runbooks/account-access-acceptance.md) и [импорта сотрудников](runbooks/employee-import-acceptance.md).
+- [Условия обновления](operations/audit-fixes.md) и [сессии](operations/auth-session-rollout.md).
+
 ## Контроль задач
 
 - [ADR КТ-01.01](../../amocrm-pro/docs/adr/0038-task-control-hybrid-integration.md) —

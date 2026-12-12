@@ -41,7 +41,7 @@ UI fixtures находятся в отдельном локальном тест
 ```sh
 PATH="$HOME/go/bin:$PATH" make gen
 make test
-make check-contract FRONTEND_DIR=/Users/nikpeskov/Projects/team-os-rs07
+make check-contract FRONTEND_DIR=../team-os
 ```
 
 В `services/company` (Docker/Colima запущен):

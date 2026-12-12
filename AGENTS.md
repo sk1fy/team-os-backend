@@ -4,18 +4,15 @@
 
 ## Что это
 
-Бэкенд TeamOS на Go-микросервисах, заменяющий мок-API фронтенда на настоящий бэкенд
-(персистентность, реальная авторизация, фоновые процессы, пуш-уведомления). Полный дизайн — в
-[teamos-go-microservices-plan.md](docs/architecture/teamos-go-microservices-plan.md); считай его источником правды по
-архитектуре, фазам и контрактам.
-
-- **Фронтенд (источник правды для контракта):** `/Users/nikpeskov/Projects/team-os`
-  (путь настраивается переменной `FRONTEND_DIR`).
-- **Этот репозиторий:** `/Users/nikpeskov/Projects/team-os-backend`.
+Внешний REST-контракт задаёт [OpenAPI](contracts/openapi/teamos.yaml).
+Сверяйте совместимость с клиентом TeamOS в `FRONTEND_DIR` (по умолчанию
+`../team-os` относительно корня backend). Принятые решения ищите в
+[ADR](docs/adr/), исходный замысел и этапы — в
+[плане](docs/architecture/teamos-go-microservices-plan.md).
 
 ## Незыблемые правила
 
-1. **Не ломать контракт.** REST-контракт зеркалит `src/api/index.ts` и `src/types/index.ts` во
+1. **Не ломать контракт.** При изменении REST проверяй совместимость с `src/api/index.ts` и `src/types/index.ts` во
    фронтенде: те же входы/выходы, поля `camelCase`, ID — UUID-строки.
    `contracts/openapi/teamos.yaml` — единственный источник правды для REST; хендлеры gateway
    **генерируются** из него (`oapi-codegen`) — не редактируй `services/gateway/internal/api/teamos.gen.go` руками.
@@ -67,7 +64,7 @@ pkg/               # общие библиотеки (отдельный мод�
 services/          # по одному Go-модулю на сервис (company, gateway, ...)
 tools/             # вспомогательные инструменты (отдельный модуль): sync-contract
 deploy/            # docker-compose.yaml (+ docker-compose.prod.yaml), инициализация postgres
-docs/adr/          # architecture decision records (ADR-001..004)
+docs/adr/          # architecture decision records
 ```
 
 Go-модули используют префикс `github.com/sk1fy/team-os-backend/...`. Workspace `go.work` связывает их

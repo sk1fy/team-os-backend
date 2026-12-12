@@ -5,7 +5,7 @@ COMPOSE_BIN ?= $(shell if docker compose version >/dev/null 2>&1; then printf 'd
 COMPOSE ?= $(COMPOSE_BIN) --file deploy/docker-compose.yaml
 ENV_FILE ?= $(CURDIR)/.env
 COMPOSE_WITH_ENV ?= $(COMPOSE_BIN) --env-file $(ENV_FILE) --file deploy/docker-compose.yaml
-FRONTEND_DIR ?= /Users/nikpeskov/Projects/team-os
+FRONTEND_DIR ?= $(abspath ../team-os)
 SEED_DIR ?= $(CURDIR)/.seed
 SERVICE ?=
 

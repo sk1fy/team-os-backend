@@ -206,6 +206,19 @@ FILES_S3_BUCKET=teamos-files
 FILES_S3_REGION=us-east-1
 ```
 
+До запуска задайте также обязательные параметры production Compose.
+Секреты передавайте через защищённое окружение.
+
+| Назначение | Переменные |
+| --- | --- |
+| Доступ Tasks и Gateway к Company | `TASKS_COMPANY_SERVICE_TOKEN`, `GATEWAY_COMPANY_SERVICE_TOKEN` |
+| Внешнее обучение и доступ к файлам | `ACADEMY_EXTERNAL_TOKEN_SECRET`, `ACADEMY_EXTERNAL_EMAIL_KEY`, `ACADEMY_FILES_SERVICE_TOKEN` |
+| Отправитель и SMTP | `NOTIFICATIONS_SMTP_FROM`, `NOTIFICATIONS_SMTP_HOST` |
+| Служебная регистрация | `GATEWAY_PROVISIONING_SERVICE_PROVIDER`, `GATEWAY_PROVISIONING_SERVICE_TOKEN` |
+
+Перед обновлением проверьте [условия перехода](../operations/audit-fixes.md)
+и [порядок обновления сессий](../operations/auth-session-rollout.md).
+
 Служебная авторизация provisioning обязательна. Прежний обход
 `GATEWAY_PROVISIONING_ALLOW_UNAUTHENTICATED=true` запрещён при запуске gateway;
 production Compose принудительно устанавливает `false`. Публичный proxy не должен
@@ -258,22 +271,22 @@ export COMPOSE_PROD='docker compose --file deploy/docker-compose.yaml --file dep
 
 ```bash
 $COMPOSE_PROD config --quiet
-$COMPOSE_PROD config > /tmp/teamos-compose.rendered.yaml
+set -o pipefail
+$COMPOSE_PROD config --format json | python3 -c '
+import json, sys
+for name, service in json.load(sys.stdin)["services"].items():
+    for port in service.get("ports", []):
+        print(name, port)'
 ```
 
-В `/tmp/teamos-compose.rendered.yaml` вручную проверить разделы `ports`. В production не должно
+Проверяйте только выведенные порты. Полный конфиг может содержать секреты.
+При ошибке конвейера остановите выпуск. В production не должно
 быть wildcard-публикации `0.0.0.0` для `5432`, `4222`, `8222`, `9000`, `9001`, `8081-8086` и
 `9081-9086`. Gateway и MinIO, если TLS завершается на хосте, должны слушать только loopback:
 
 ```text
 127.0.0.1:8080 -> gateway:8080
 127.0.0.1:9000 -> minio:9000
-```
-
-После проверки удалить отрендеренный файл: он может содержать раскрытые переменные окружения.
-
-```bash
-rm -f /tmp/teamos-compose.rendered.yaml
 ```
 
 ## 9. Предварительная проверка перед первым запуском
